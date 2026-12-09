@@ -103,12 +103,6 @@ describe('formatUpdateItem', () => {
     expect(formatUpdateItem({ status: 'idle', version: null })).toBeNull()
   })
 
-  // The download needs nothing from the user, and an entry that appears and
-  // disappears on its own is noise.
-  it('stays silent while a download is in flight', () => {
-    expect(formatUpdateItem({ status: 'downloading', version: null })).toBeNull()
-  })
-
   // Defends the `version !== null` half of the guard: a ready state with no
   // version would otherwise render "Restart to update to null".
   it('stays silent if a ready state somehow carries no version', () => {

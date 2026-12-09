@@ -10,15 +10,9 @@ export interface StackPosition {
   /** Length of the chain. */
   total: number
 }
-/**
- * What the auto-updater is doing, as far as the interface needs to know.
- *
- * `downloading` is deliberately not surfaced anywhere yet — the download is
- * meant to be unnoticed — but the state exists so the tray and the header
- * cannot disagree about whether one is in flight.
- */
+/** Whether an update is waiting to be installed, as far as the interface needs to know. */
 export interface UpdateState {
-  status: 'idle' | 'downloading' | 'ready'
+  status: 'idle' | 'ready'
   /** The version waiting to be installed; only set once `status` is `ready`. */
   version: string | null
 }

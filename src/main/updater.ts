@@ -1,5 +1,5 @@
 import type { UpdateState } from '@shared/types'
-import { app } from 'electron'
+import { app, autoUpdater as squirrel } from 'electron'
 // electron-updater is CommonJS while this process is ESM, so the named
 // export cannot be bound: `import { autoUpdater }` type-checks and builds,
 // then throws "Named export 'autoUpdater' not found" the moment the app
@@ -33,6 +33,7 @@ export interface UpdaterDeps {
  */
 export class Updater {
   private state: UpdateState = { status: 'idle', version: null }
+  private downloadedVersion: string | null = null
 
   constructor(private readonly deps: UpdaterDeps) {}
 
@@ -53,20 +54,14 @@ export class Updater {
     autoUpdater.autoDownload = true
     autoUpdater.autoInstallOnAppQuit = true
 
-    autoUpdater.on('download-progress', () => {
-      this.setState({ status: 'downloading', version: null })
-    })
-
+    // On macOS electron-updater reports the download before Squirrel has taken
+    // the file over, and `quitAndInstall` does nothing until it has. So the
+    // update is offered on Squirrel's own event; electron-updater's only names it.
     autoUpdater.on('update-downloaded', (info) => {
-      this.setState({ status: 'ready', version: info.version })
+      this.downloadedVersion = info.version
     })
-
-    // A failed check is not worth surfacing: the user did not ask for one, and
-    // the next check is hours away at worst. Reset so a failed download in
-    // progress does not leave the interface claiming one is still running.
-    autoUpdater.on('error', (error) => {
-      console.warn('[updater]', error.message)
-      if (this.state.status !== 'ready') this.setState({ status: 'idle', version: null })
+    squirrel.on('update-downloaded', () => {
+      this.setState({ status: 'ready', version: this.downloadedVersion })
     })
 
     // Neither timer is ever cleared: both live as long as the process, and
@@ -84,9 +79,9 @@ export class Updater {
   private check(): void {
     // Nothing to look for once a version is sitting there waiting.
     if (this.state.status === 'ready') return
-    void autoUpdater.checkForUpdates().catch((error: Error) => {
-      console.warn('[updater] check failed:', error.message)
-    })
+    // A failed check is not worth surfacing: the user did not ask for one, and
+    // the next check is hours away at worst.
+    void autoUpdater.checkForUpdates().catch(() => {})
   }
 
   private setState(next: UpdateState): void {
