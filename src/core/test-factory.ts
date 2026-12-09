@@ -39,6 +39,7 @@ export function makePullRequest(overrides: Partial<PullRequest> = {}): PullReque
     baseRefName: 'main',
     nativeStack: null,
     ciStatus: 'success',
+    workflowsAwaitingApproval: false,
     lastCommitPushedAt: '2026-08-01T10:00:00Z',
     reviewDecision: 'REVIEW_REQUIRED',
     mergeable: 'MERGEABLE',

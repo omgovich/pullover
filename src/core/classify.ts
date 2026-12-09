@@ -165,12 +165,12 @@ function classifyReviewPr(pr: PullRequest, myLogin: string, isOn: IsOn): Verdict
     pr.mergeable !== 'CONFLICTING' &&
     pr.ciStatus !== 'failure' &&
     oldestBlockingChangeRequestAt(pr) === null &&
-    !pr.hasAutoMerge &&
+    (!pr.hasAutoMerge || pr.workflowsAwaitingApproval) &&
     isOn('approved-not-merged')
   ) {
     return {
       category: 'needs-review',
-      reason: 'Ready to merge',
+      reason: pr.workflowsAwaitingApproval ? 'Workflows need approval' : 'Ready to merge',
       waitingSince: approval.submittedAt,
     }
   }
@@ -302,6 +302,10 @@ function classifyOwnPr(pr: PullRequest, myLogin: string, isOn: IsOn): Verdict {
     const mutedBlocker = reasons.find((reason) => reason.blocksMerge)
     if (mutedBlocker !== undefined) {
       return { category: 'waiting', reason: mutedBlocker.verdict.reason, waitingSince: null }
+    }
+    // Only a maintainer can let them run, so this is never the author's move.
+    if (pr.workflowsAwaitingApproval) {
+      return { category: 'waiting', reason: 'Workflows need approval', waitingSince: null }
     }
     // Merging is genuinely all that is left, so with auto-merge armed the pull
     // request is already on its way out, worth nobody's slot in the inbox.

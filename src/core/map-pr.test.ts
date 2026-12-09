@@ -368,6 +368,44 @@ describe('mapPullRequest', () => {
     ).lastCommitPushedAt
   }
 
+  function awaitingApproval(mergeStateStatus: string, conclusions: (string | null)[]) {
+    return mapPullRequest(
+      node({
+        mergeStateStatus,
+        commits: {
+          nodes: [
+            {
+              commit: {
+                committedDate: '2026-08-04T10:00:00Z',
+                actionsSuites: {
+                  nodes: conclusions.map((conclusion) =>
+                    conclusion === null ? null : { conclusion },
+                  ),
+                },
+                statusCheckRollup: null,
+              },
+            },
+          ],
+        },
+      }),
+      [],
+      'vlad',
+    ).workflowsAwaitingApproval
+  }
+
+  it('sees workflows held for a maintainer to approve', () => {
+    expect(awaitingApproval('BLOCKED', ['STARTUP_FAILURE', null, 'ACTION_REQUIRED'])).toBe(true)
+  })
+
+  // A label added after the approval holds new runs on the same commit, and nobody approves those.
+  it('ignores a run held after the rest ran once nothing blocks the merge', () => {
+    expect(awaitingApproval('CLEAN', ['SUCCESS', 'SUCCESS', 'ACTION_REQUIRED'])).toBe(false)
+  })
+
+  it('sees nothing held once the workflows ran', () => {
+    expect(awaitingApproval('BLOCKED', ['SUCCESS', 'FAILURE'])).toBe(false)
+  })
+
   it('dates a commit pushed hours after it was made by its check suite', () => {
     expect(pushed('2026-08-04T10:00:00Z', ['2026-08-04T12:00:01Z'])).toBe('2026-08-04T12:00:01Z')
   })

@@ -39,6 +39,7 @@ export const DETAILS_QUERY = `
         }
         reviewDecision
         mergeable
+        mergeStateStatus
         autoMergeRequest { enabledAt }
         isInMergeQueue
         bodyText
@@ -65,6 +66,8 @@ export const DETAILS_QUERY = `
             commit {
               committedDate
               checkSuites(first: 10) { nodes { createdAt push { id } } }
+              # 15368 is GitHub Actions; a label or an edit adds suites, so this outgrows the window above.
+              actionsSuites: checkSuites(first: 100, filterBy: { appId: 15368 }) { nodes { conclusion } }
               statusCheckRollup { state }
             }
           }

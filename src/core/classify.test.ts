@@ -446,6 +446,17 @@ describe('classify — approved pull requests the author cannot merge', () => {
     expect(classify(pr, ctx()).reason).toBe('Ready to merge')
   })
 
+  it('asks me to approve the workflows rather than merge', () => {
+    const result = classify(approved({ ciStatus: 'none', workflowsAwaitingApproval: true }), ctx())
+    expect(result.category).toBe('needs-review')
+    expect(result.reason).toBe('Workflows need approval')
+  })
+
+  it('asks for the workflows even with auto-merge armed, which waits on them too', () => {
+    const pr = approved({ ciStatus: 'none', workflowsAwaitingApproval: true, hasAutoMerge: true })
+    expect(classify(pr, ctx()).reason).toBe('Workflows need approval')
+  })
+
   it('waits on an author who can merge it', () => {
     const pr = approved({ authorCanMerge: true })
     expect(classify(pr, ctx()).reason).toBe('Waiting on author')
@@ -659,6 +670,41 @@ describe('classify — author branch', () => {
     const result = classify(pr, ctx())
     expect(result.category).toBe('my-pr-action')
     expect(result.reason).toBe('Ready to merge')
+  })
+
+  describe('with workflows held for a maintainer', () => {
+    const held = (overrides: Partial<PullRequest> = {}) =>
+      makePullRequest({
+        ...mine,
+        reviewDecision: 'APPROVED',
+        ciStatus: 'none',
+        workflowsAwaitingApproval: true,
+        ...overrides,
+      })
+
+    it('waits on the maintainer instead of offering the merge', () => {
+      const result = classify(held(), ctx())
+      expect(result.category).toBe('waiting')
+      expect(result.reason).toBe('Workflows need approval')
+    })
+
+    it('stays in sight with auto-merge armed, which cannot fire until they run', () => {
+      expect(classify(held({ hasAutoMerge: true }), ctx()).reason).toBe('Workflows need approval')
+    })
+
+    it('says so even with Ready to merge muted', () => {
+      const ctxMuted = { ...ctx(), mutedTriggers: ['ready-to-merge' as const] }
+      expect(classify(held(), ctxMuted).reason).toBe('Workflows need approval')
+    })
+
+    it('lets a red CI speak first', () => {
+      expect(classify(held({ ciStatus: 'failure' }), ctx()).reason).toBe('CI is red')
+    })
+
+    it('still waits on reviewers before an approval', () => {
+      const pr = held({ reviewDecision: 'REVIEW_REQUIRED' })
+      expect(classify(pr, ctx()).reason).toBe('Waiting on reviewers')
+    })
   })
 
   it('CI failure outranks the approval', () => {

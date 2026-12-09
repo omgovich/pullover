@@ -87,6 +87,12 @@ export interface PullRequest {
   /** GitHub's own stack numbering, including merged members. */
   nativeStack: StackPosition | null
   ciStatus: CiStatus
+  /**
+   * Whether the merge is blocked while GitHub Actions holds workflows on the head commit for a
+   * maintainer to approve, as it does for a first-time contributor. Held runs report no checks, so
+   * `ciStatus` misses them.
+   */
+  workflowsAwaitingApproval: boolean
   lastCommitPushedAt: string
   reviewDecision: ReviewDecision
   mergeable: MergeableState
