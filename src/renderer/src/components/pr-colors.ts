@@ -22,6 +22,7 @@ const STATUS_ACCENTS: Record<string, Accent> = {
   'Waiting on reviewers': 'neutral-faded',
   Snoozed: 'neutral-faded',
   Mentioned: 'warning',
+  'CI needs approval': 'warning',
 }
 
 const DEFAULT_STATUS_ACCENT: Accent = 'primary'

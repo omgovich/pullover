@@ -14,6 +14,8 @@ interface CommitNode {
   committedDate: string
   /** Optional so fixtures that predate it keep compiling; `DETAILS_QUERY` always asks for it. */
   checkSuites?: { nodes: Array<{ createdAt: string; push: { id: string } | null } | null> } | null
+  /** Optional so fixtures that predate it keep compiling; `DETAILS_QUERY` always asks for it. */
+  actionsSuites?: { nodes: Array<{ conclusion: string | null } | null> } | null
   statusCheckRollup: { state: string } | null
 }
 
@@ -46,13 +48,16 @@ export interface PullRequestNode {
   stackEntry: { position: number; stack: { id: string; size: number } | null } | null
   reviewDecision: ReviewDecision
   mergeable: MergeableState
+  /** Optional so fixtures that predate it keep compiling; `DETAILS_QUERY` always asks for it. */
+  mergeStateStatus?: string
   autoMergeRequest: { enabledAt: string } | null
   isInMergeQueue: boolean
   bodyText: string
   author: ActorNode | null
   /** Optional so fixtures that predate it keep compiling; `DETAILS_QUERY` always asks for it. */
   authorAssociation?: string
-  repository: { nameWithOwner: string }
+  /** `viewerPermission` is optional so fixtures that predate it keep compiling; `DETAILS_QUERY` always asks for it. */
+  repository: { nameWithOwner: string; viewerPermission?: string | null }
   reviews: {
     nodes: Array<{
       author: ActorNode | null
@@ -224,6 +229,18 @@ function pushedAt(commit: CommitNode): string {
     : commit.committedDate
 }
 
+/**
+ * A label or an edit holds fresh runs on the same commit after the first batch
+ * was approved, and those never clear, so a held run counts only while GitHub
+ * also says the merge is blocked.
+ */
+function workflowsBlockMerge(node: PullRequestNode, commit: CommitNode): boolean {
+  return (
+    node.mergeStateStatus === 'BLOCKED' &&
+    (commit.actionsSuites?.nodes ?? []).some((suite) => suite?.conclusion === 'ACTION_REQUIRED')
+  )
+}
+
 export function mapPullRequest(
   node: PullRequestNode,
   buckets: SearchBucket[],
@@ -288,6 +305,7 @@ export function mapPullRequest(
         }
       : null,
     ciStatus: mapCiStatus(lastCommit?.statusCheckRollup?.state),
+    workflowsAwaitingApproval: lastCommit !== null && workflowsBlockMerge(node, lastCommit),
     lastCommitPushedAt: lastCommit === null ? node.createdAt : pushedAt(lastCommit),
     reviewDecision: node.reviewDecision,
     mergeable: node.mergeable,
@@ -298,6 +316,7 @@ export function mapPullRequest(
     conversationComments,
     reviewRequestedAt: computeReviewRequestedAt(node, myLogin),
     authorCanMerge: ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(node.authorAssociation ?? 'OWNER'),
+    viewerCanWrite: ['WRITE', 'MAINTAIN', 'ADMIN'].includes(node.repository.viewerPermission ?? ''),
     hasPendingReviewRequest: (node.reviewRequests?.totalCount ?? 0) > 0,
     namedReviewRequestAt: computeNamedReviewRequestAt(node, myLogin),
     readyForReviewAt: computeReadyForReviewAt(node),

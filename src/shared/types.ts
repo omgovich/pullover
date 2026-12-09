@@ -87,6 +87,12 @@ export interface PullRequest {
   /** GitHub's own stack numbering, including merged members. */
   nativeStack: StackPosition | null
   ciStatus: CiStatus
+  /**
+   * Whether the merge is blocked while GitHub Actions holds workflows on the head commit for a
+   * maintainer to approve, as it does for a first-time contributor. Held runs report no checks, so
+   * `ciStatus` misses them.
+   */
+  workflowsAwaitingApproval: boolean
   lastCommitPushedAt: string
   reviewDecision: ReviewDecision
   mergeable: MergeableState
@@ -107,6 +113,8 @@ export interface PullRequest {
   isCrossRepository: boolean
   /** Whether the author can merge it: an owner, member or collaborator of the repository. */
   authorCanMerge: boolean
+  /** Whether the user has write access to the repository, which approving held workflow runs takes. */
+  viewerCanWrite: boolean
   /** Whether a review is still requested from anybody, a team included. */
   hasPendingReviewRequest: boolean
   /**

@@ -23,6 +23,7 @@ const REASONS = [
   'Waiting on reviewers',
   'Snoozed',
   'Mentioned',
+  'CI needs approval',
   '3 new replies',
 ]
 
