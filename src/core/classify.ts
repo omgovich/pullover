@@ -303,9 +303,15 @@ function classifyOwnPr(pr: PullRequest, myLogin: string, isOn: IsOn): Verdict {
     if (mutedBlocker !== undefined) {
       return { category: 'waiting', reason: mutedBlocker.verdict.reason, waitingSince: null }
     }
-    // Only a maintainer can let them run, so this is never the author's move.
+    // Approving the runs takes write access, so an outside author can only wait for a maintainer.
     if (pr.workflowsAwaitingApproval) {
-      return { category: 'waiting', reason: 'Workflows need approval', waitingSince: null }
+      return pr.authorCanMerge && isOn('ready-to-merge')
+        ? {
+            category: 'my-pr-action',
+            reason: 'Workflows need approval',
+            waitingSince: approvedSince(pr) ?? pr.updatedAt,
+          }
+        : { category: 'waiting', reason: 'Workflows need approval', waitingSince: null }
     }
     // Merging is genuinely all that is left, so with auto-merge armed the pull
     // request is already on its way out, worth nobody's slot in the inbox.

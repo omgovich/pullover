@@ -679,12 +679,19 @@ describe('classify — author branch', () => {
         reviewDecision: 'APPROVED',
         ciStatus: 'none',
         workflowsAwaitingApproval: true,
+        authorCanMerge: false,
         ...overrides,
       })
 
     it('waits on the maintainer instead of offering the merge', () => {
       const result = classify(held(), ctx())
       expect(result.category).toBe('waiting')
+      expect(result.reason).toBe('Workflows need approval')
+    })
+
+    it('is mine to approve when I can write to the repository', () => {
+      const result = classify(held({ authorCanMerge: true }), ctx())
+      expect(result.category).toBe('my-pr-action')
       expect(result.reason).toBe('Workflows need approval')
     })
 
