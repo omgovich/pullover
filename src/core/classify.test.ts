@@ -449,12 +449,12 @@ describe('classify — approved pull requests the author cannot merge', () => {
   it('asks me to approve the workflows rather than merge', () => {
     const result = classify(approved({ ciStatus: 'none', workflowsAwaitingApproval: true }), ctx())
     expect(result.category).toBe('needs-review')
-    expect(result.reason).toBe('Workflows need approval')
+    expect(result.reason).toBe('CI needs approval')
   })
 
   it('asks for the workflows even with auto-merge armed, which waits on them too', () => {
     const pr = approved({ ciStatus: 'none', workflowsAwaitingApproval: true, hasAutoMerge: true })
-    expect(classify(pr, ctx()).reason).toBe('Workflows need approval')
+    expect(classify(pr, ctx()).reason).toBe('CI needs approval')
   })
 
   it('waits on an author who can merge it', () => {
@@ -686,22 +686,22 @@ describe('classify — author branch', () => {
     it('waits on the maintainer instead of offering the merge', () => {
       const result = classify(held(), ctx())
       expect(result.category).toBe('waiting')
-      expect(result.reason).toBe('Workflows need approval')
+      expect(result.reason).toBe('CI needs approval')
     })
 
     it('is mine to approve when I can write to the repository', () => {
       const result = classify(held({ authorCanMerge: true }), ctx())
       expect(result.category).toBe('my-pr-action')
-      expect(result.reason).toBe('Workflows need approval')
+      expect(result.reason).toBe('CI needs approval')
     })
 
     it('stays in sight with auto-merge armed, which cannot fire until they run', () => {
-      expect(classify(held({ hasAutoMerge: true }), ctx()).reason).toBe('Workflows need approval')
+      expect(classify(held({ hasAutoMerge: true }), ctx()).reason).toBe('CI needs approval')
     })
 
     it('says so even with Ready to merge muted', () => {
       const ctxMuted = { ...ctx(), mutedTriggers: ['ready-to-merge' as const] }
-      expect(classify(held(), ctxMuted).reason).toBe('Workflows need approval')
+      expect(classify(held(), ctxMuted).reason).toBe('CI needs approval')
     })
 
     it('lets a red CI speak first', () => {

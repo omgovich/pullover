@@ -170,7 +170,7 @@ function classifyReviewPr(pr: PullRequest, myLogin: string, isOn: IsOn): Verdict
   ) {
     return {
       category: 'needs-review',
-      reason: pr.workflowsAwaitingApproval ? 'Workflows need approval' : 'Ready to merge',
+      reason: pr.workflowsAwaitingApproval ? 'CI needs approval' : 'Ready to merge',
       waitingSince: approval.submittedAt,
     }
   }
@@ -308,10 +308,10 @@ function classifyOwnPr(pr: PullRequest, myLogin: string, isOn: IsOn): Verdict {
       return pr.authorCanMerge && isOn('ready-to-merge')
         ? {
             category: 'my-pr-action',
-            reason: 'Workflows need approval',
+            reason: 'CI needs approval',
             waitingSince: approvedSince(pr) ?? pr.updatedAt,
           }
-        : { category: 'waiting', reason: 'Workflows need approval', waitingSince: null }
+        : { category: 'waiting', reason: 'CI needs approval', waitingSince: null }
     }
     // Merging is genuinely all that is left, so with auto-merge armed the pull
     // request is already on its way out, worth nobody's slot in the inbox.
