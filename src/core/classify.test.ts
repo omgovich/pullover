@@ -452,6 +452,19 @@ describe('classify — approved pull requests the author cannot merge', () => {
     expect(result.reason).toBe('CI needs approval')
   })
 
+  it.each(['success', 'pending'] as const)(
+    'asks for the workflows while the checks that ran are %s',
+    (ciStatus) => {
+      const pr = approved({ ciStatus, workflowsAwaitingApproval: true })
+      expect(classify(pr, ctx()).reason).toBe('CI needs approval')
+    },
+  )
+
+  it('leaves a red CI to the author before asking for the workflows', () => {
+    const pr = approved({ ciStatus: 'failure', workflowsAwaitingApproval: true })
+    expect(classify(pr, ctx()).reason).toBe('Waiting on author')
+  })
+
   it('asks for the workflows even with auto-merge armed, which waits on them too', () => {
     const pr = approved({ ciStatus: 'none', workflowsAwaitingApproval: true, hasAutoMerge: true })
     expect(classify(pr, ctx()).reason).toBe('CI needs approval')
@@ -703,6 +716,14 @@ describe('classify — author branch', () => {
       const ctxMuted = { ...ctx(), mutedTriggers: ['ready-to-merge' as const] }
       expect(classify(held(), ctxMuted).reason).toBe('CI needs approval')
     })
+
+    // Workflows on pull_request_target and other apps' checks run without approval.
+    it.each(['success', 'pending'] as const)(
+      'says so while the checks that ran are %s',
+      (ciStatus) => {
+        expect(classify(held({ ciStatus }), ctx()).reason).toBe('CI needs approval')
+      },
+    )
 
     it('lets a red CI speak first', () => {
       expect(classify(held({ ciStatus: 'failure' }), ctx()).reason).toBe('CI is red')
