@@ -1,5 +1,3 @@
-import { appendFileSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
 import type { UpdateState } from '@shared/types'
 import { app, autoUpdater as squirrel } from 'electron'
 // electron-updater is CommonJS while this process is ESM, so the named
@@ -19,9 +17,6 @@ const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000
 
 /** A moment after launch, so the first check never competes with the first inbox fetch. */
 const FIRST_CHECK_DELAY_MS = 30 * 1000
-
-/** Past this the log starts over: it holds the last few weeks of checks, not a history. */
-const LOG_LIMIT_BYTES = 1024 * 1024
 
 export interface UpdaterDeps {
   /** Called whenever the state changes, so the tray and the window can follow it. */
@@ -54,37 +49,19 @@ export class Updater {
   start(): void {
     if (!app.isPackaged) return
 
-    // A packaged app's console goes nowhere, and an update that never arrives
-    // leaves nothing else behind to say why.
-    autoUpdater.logger = fileLogger()
-
     // The download is meant to go unnoticed; installing is not, so it waits
     // for `install()` or for the user to quit on their own.
     autoUpdater.autoDownload = true
     autoUpdater.autoInstallOnAppQuit = true
 
-    autoUpdater.on('download-progress', () => {
-      this.setState({ status: 'downloading', version: null })
-    })
-
-    // On macOS this only means electron-updater has the file. Squirrel still has
-    // to take it over before `quitAndInstall` can do anything, so the update is
-    // not offered yet.
+    // On macOS electron-updater reports the download before Squirrel has taken
+    // the file over, and `quitAndInstall` does nothing until it has. So the
+    // update is offered on Squirrel's own event; electron-updater's only names it.
     autoUpdater.on('update-downloaded', (info) => {
       this.downloadedVersion = info.version
-      this.setState({ status: 'downloading', version: null })
     })
-
     squirrel.on('update-downloaded', () => {
       this.setState({ status: 'ready', version: this.downloadedVersion })
-    })
-
-    // A failed check is not worth surfacing: the user did not ask for one, and
-    // the next check is hours away at worst. Reset so a failed download in
-    // progress does not leave the interface claiming one is still running.
-    // electron-updater has already logged it, stack included.
-    autoUpdater.on('error', () => {
-      if (this.state.status !== 'ready') this.setState({ status: 'idle', version: null })
     })
 
     // Neither timer is ever cleared: both live as long as the process, and
@@ -102,7 +79,8 @@ export class Updater {
   private check(): void {
     // Nothing to look for once a version is sitting there waiting.
     if (this.state.status === 'ready') return
-    // Already logged and emitted as `error` by electron-updater before it rethrows.
+    // A failed check is not worth surfacing: the user did not ask for one, and
+    // the next check is hours away at worst.
     void autoUpdater.checkForUpdates().catch(() => {})
   }
 
@@ -111,30 +89,4 @@ export class Updater {
     this.state = next
     this.deps.onStateChange(next)
   }
-}
-
-function fileLogger(): NonNullable<typeof autoUpdater.logger> {
-  let path: string | null = null
-  try {
-    path = join(app.getPath('logs'), 'updater.log')
-    mkdirSync(dirname(path), { recursive: true })
-    if ((statSync(path, { throwIfNoEntry: false })?.size ?? 0) > LOG_LIMIT_BYTES) {
-      writeFileSync(path, '')
-    }
-  } catch {
-    // A log that cannot be written must not keep the app from updating.
-  }
-
-  const write =
-    (level: string) =>
-    (message?: unknown): void => {
-      if (path === null) return
-      try {
-        appendFileSync(path, `${new Date().toISOString()} ${level} ${String(message)}\n`)
-      } catch {
-        // Losing a line is fine; losing the update over it is not.
-      }
-    }
-
-  return { info: write('info'), warn: write('warn'), error: write('error'), debug: write('debug') }
 }

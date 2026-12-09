@@ -45,11 +45,7 @@ export function formatRefreshItem(status: InboxSnapshot['status']): {
   return { label: 'Refresh now', enabled: true }
 }
 
-/**
- * The update line, or null when there is nothing to say. A download in
- * progress stays silent on purpose: it needs nothing from the user, and a
- * menu entry that appears and vanishes on its own is just noise.
- */
+/** The update line, or null when nothing is waiting to be installed. */
 export function formatUpdateItem(state: UpdateState): { label: string } | null {
   if (state.status !== 'ready' || state.version === null) return null
   return { label: `Restart to update to ${state.version}` }
