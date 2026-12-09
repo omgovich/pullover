@@ -45,7 +45,7 @@ export const DETAILS_QUERY = `
         bodyText
         author { login avatarUrl }
         authorAssociation
-        repository { nameWithOwner }
+        repository { nameWithOwner viewerPermission }
         reviews(last: 50) {
           nodes { author { __typename login } state submittedAt bodyText }
         }

@@ -537,6 +537,21 @@ describe('mapPullRequest', () => {
     ])
   })
 
+  // An org member may only read a repository, and approving held runs takes write access.
+  it('reads write access from the viewer permission, not from membership', () => {
+    const canWrite = (viewerPermission: string | null) =>
+      mapPullRequest(
+        node({
+          authorAssociation: 'MEMBER',
+          repository: { nameWithOwner: 'acme/web', viewerPermission },
+        }),
+        [],
+        'vlad',
+      ).viewerCanWrite
+    expect(['WRITE', 'MAINTAIN', 'ADMIN'].map(canWrite)).toEqual([true, true, true])
+    expect(['TRIAGE', 'READ', null].map(canWrite)).toEqual([false, false, false])
+  })
+
   it('reads whether the pull request comes from a fork', () => {
     expect(mapPullRequest(node({ isCrossRepository: true }), [], 'vlad').isCrossRepository).toBe(
       true,

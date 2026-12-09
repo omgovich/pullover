@@ -50,6 +50,7 @@ export function makePullRequest(overrides: Partial<PullRequest> = {}): PullReque
     conversationComments: [],
     reviewRequestedAt: null,
     authorCanMerge: true,
+    viewerCanWrite: false,
     hasPendingReviewRequest: false,
     isCrossRepository: false,
     namedReviewRequestAt: null,

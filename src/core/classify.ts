@@ -303,9 +303,8 @@ function classifyOwnPr(pr: PullRequest, myLogin: string, isOn: IsOn): Verdict {
     if (mutedBlocker !== undefined) {
       return { category: 'waiting', reason: mutedBlocker.verdict.reason, waitingSince: null }
     }
-    // Approving the runs takes write access, so an outside author can only wait for a maintainer.
     if (pr.workflowsAwaitingApproval) {
-      return pr.authorCanMerge && isOn('ready-to-merge')
+      return pr.viewerCanWrite && isOn('ready-to-merge')
         ? {
             category: 'my-pr-action',
             reason: 'CI needs approval',

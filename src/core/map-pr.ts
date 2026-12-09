@@ -56,7 +56,8 @@ export interface PullRequestNode {
   author: ActorNode | null
   /** Optional so fixtures that predate it keep compiling; `DETAILS_QUERY` always asks for it. */
   authorAssociation?: string
-  repository: { nameWithOwner: string }
+  /** `viewerPermission` is optional so fixtures that predate it keep compiling; `DETAILS_QUERY` always asks for it. */
+  repository: { nameWithOwner: string; viewerPermission?: string | null }
   reviews: {
     nodes: Array<{
       author: ActorNode | null
@@ -315,6 +316,7 @@ export function mapPullRequest(
     conversationComments,
     reviewRequestedAt: computeReviewRequestedAt(node, myLogin),
     authorCanMerge: ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(node.authorAssociation ?? 'OWNER'),
+    viewerCanWrite: ['WRITE', 'MAINTAIN', 'ADMIN'].includes(node.repository.viewerPermission ?? ''),
     hasPendingReviewRequest: (node.reviewRequests?.totalCount ?? 0) > 0,
     namedReviewRequestAt: computeNamedReviewRequestAt(node, myLogin),
     readyForReviewAt: computeReadyForReviewAt(node),

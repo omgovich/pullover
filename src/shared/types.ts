@@ -113,6 +113,8 @@ export interface PullRequest {
   isCrossRepository: boolean
   /** Whether the author can merge it: an owner, member or collaborator of the repository. */
   authorCanMerge: boolean
+  /** Whether the user has write access to the repository, which approving held workflow runs takes. */
+  viewerCanWrite: boolean
   /** Whether a review is still requested from anybody, a team included. */
   hasPendingReviewRequest: boolean
   /**
